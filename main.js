@@ -52,27 +52,26 @@ function gameState(){
     let isGameOver = false;
     const makeMove = (row, col) => {
         if(isGameOver){
-            alert('Game is over!');
-            return;
+            return false;
         }
         const currentMark = playerManager.getCurrentMark();
         if(gameboard.placeMarks(row, col, currentMark)){
 
         const winner = winCheck();
         if(winner){
-            alert(`${winner} wins!`);
             isGameOver = true;
-            return;
+            return {status: 'win', winner: winner};
         }
 
         if(drawCheck()){
-            alert('Draw');
             isGameOver = true;
-            return;
+            return {status: 'draw'};
         }
 
         playerManager.switchTurn();
+            return {status: 'continue'};
         }
+        return false;
     }
 
 
@@ -134,10 +133,92 @@ function gameState(){
     }
 
     const getCurrentPlayer = () => {
-        playerManager.getCurrentPlayer();
+        return playerManager.getCurrentPlayer();
     }
 
-    return {makeMove, gameboard, winCheck, drawCheck, resetGame, getCurrentPlayer}
+    const getGameOver = () => {
+        return isGameOver;
+    }
+
+    return {makeMove, gameboard, resetGame, getCurrentPlayer, getGameOver}
 
 }
 
+
+function displayController(){
+    const game = gameState();
+    const cells = document.querySelectorAll('.cell');
+    const resetBtn = document.getElementById('resetBtn');
+    const playerTurnDisplay = document.getElementById('playerTurn');
+    const statusDisplay = document.getElementById('status');
+
+    const renderBoard = () => {
+        const board = game.gameboard.board;
+        cells.forEach((cell) => {
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+            const value = board[row][col];
+
+            cell.textContent = value;
+            if(value !== ''){
+                cell.classList.add('filled');
+                cell.classList.add(value.toLowerCase());
+            }else {
+                cell.classList.remove('filled', 'x', 'o') ;
+            }
+        });
+    }
+
+    const updatePlayerTurn = () => {
+        if(!game.getGameOver()){
+            const currentPlayer = game.getCurrentPlayer();
+            const currentMark = game.gameboard.board[0][0] === '' ? 'X' : 'O';
+            playerTurnDisplay.textContent = `${currentPlayer}'s turn (${currentMark})`;
+            statusDisplay.textContent = '';
+        }
+    }
+
+const handleCellClick = (e) => {
+    const row = parseInt(e.target.dataset.row);
+    const col = parseInt(e.target.dataset.col);
+
+    const result = game.makeMove(row, col);
+
+    if(result){
+        renderBoard();
+
+        if(result.status === 'win'){
+            playerTurnDisplay.textContent = 'Game Over!';
+            statusDisplay.textContent = `${result.winner} wins!`;
+        }else if(result.status === 'draw'){
+            playerTurnDisplay.textContent = 'Game Over!';
+            statusDisplay.textContent = "It's a draw!";
+        }else {
+            updatePlayerTurn();
+        }
+    }
+}
+    const handleReset = () => {
+        game.resetGame();
+        renderBoard();
+        updatePlayerTurn();
+}
+
+    const init = () =>{
+        cells.forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+
+        resetBtn.addEventListener('click', handleReset);
+
+        renderBoard();
+        updatePlayerTurn();
+    }
+
+return {init};
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const display = displayController();
+    display.init();
+});
